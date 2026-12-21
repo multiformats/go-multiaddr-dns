@@ -104,14 +104,14 @@ func WithDomainResolver(domain string, rslv BasicResolver) Option {
 		if r.custom == nil {
 			r.custom = make(map[string]BasicResolver)
 		}
-		fqdn := fqdn(domain)
+		fqdn := strings.ToLower(fqdn(domain))
 		r.custom[fqdn] = rslv
 		return nil
 	}
 }
 
 func (r *Resolver) getResolver(domain string) BasicResolver {
-	fqdn := fqdn(domain)
+	fqdn := strings.ToLower(fqdn(domain))
 
 	// we match left-to-right, with more specific resolvers superseding generic ones.
 	// So for a domain a.b.c, we will try a.b,c, b.c, c, and fallback to the default if
