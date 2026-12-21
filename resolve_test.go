@@ -427,3 +427,39 @@ func TestFqdn(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomDomainResolverCaseInsensitive(t *testing.T) {
+	ctx := context.Background()
+	custom := &MockResolver{
+		IP: map[string][]net.IPAddr{
+			"Example.ETH": {{IP: net.ParseIP("1.2.3.4")}},
+		},
+	}
+	fallback := &MockResolver{
+		IP: map[string][]net.IPAddr{
+			"Example.ETH": {{IP: net.ParseIP("9.9.9.9")}},
+		},
+	}
+
+	r, err := NewResolver(
+		WithDefaultResolver(fallback),
+		WithDomainResolver("eth", custom),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	addr, err := ma.NewMultiaddr("/dns4/Example.ETH")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := r.Resolve(ctx, addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := ma.NewMultiaddr("/ip4/1.2.3.4")
+	if len(res) != 1 || !res[0].Equal(want) {
+		t.Fatalf("expected custom resolver result %s, got %v", want, res)
+	}
+}
